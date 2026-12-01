@@ -183,7 +183,9 @@ var API_URL = 'https://script.google.com/macros/s/AKfycbzg6re1C8pke21uhuQFPmwxRL
 var AUTO_REFRESH_MS = 5 * 60 * 1000; // 5 minutes
 
 var SOON_DAYS=90, URGENT_DAYS=30;
-var SORT={key:'endDate',dir:1};
+var SORT={key:'invoiceDate',dir:1}; // default: Invoice Date ascending (oldest first)
+var DATE_KEYS={poDate:1,invoiceDate:1,installDate:1,endDate:1};
+var NUM_KEYS={quantity:1,invoiceAmount:1,amcCmcAmount:1};
 var DATA=[];
 var ROW_BY_ID={}; // id -> record, used to prefill the quotation modal
 var CURRENT_ROW_ID=null; // which row's modal is currently open
@@ -287,6 +289,18 @@ function render(){
   });
   rows.sort(function(a,b){
     var k=SORT.key,x=a[k],y=b[k];
+    // Dates: compare as real dates (DD/MM/YYYY safe); blank dates always go to the bottom
+    if(DATE_KEYS[k]){
+      var dx=asDate(x), dy=asDate(y);
+      if(!dx&&!dy)return 0; if(!dx)return 1; if(!dy)return -1;
+      return (dx.getTime()-dy.getTime())*SORT.dir;
+    }
+    // Numbers: compare numerically (avoid "1000" < "200" string issue)
+    if(NUM_KEYS[k]){
+      var nx=parseFloat(x), ny=parseFloat(y);
+      if(isNaN(nx)&&isNaN(ny))return 0; if(isNaN(nx))return 1; if(isNaN(ny))return -1;
+      return (nx-ny)*SORT.dir;
+    }
     if(x==null)x=''; if(y==null)y='';
     if(typeof x==='string'){x=x.toLowerCase();y=(''+y).toLowerCase();}
     return x<y?-1*SORT.dir:x>y?SORT.dir:0;
